@@ -151,15 +151,17 @@ class LLMTrulensScoring(LLMReranking):
         else:
             results = []
             for doc in documents:
-                messages = []
-                messages.append(SystemMessage(self.system_prompt_template.populate()))
-                messages.append(
-                    SystemMessage(
+                chunked_doc_content = self.trim_func(
+                    [Document(content=doc.get_content())]
+                )[0].text
+                messages = [
+                    SystemMessage(self.system_prompt_template.populate()),
+                    HumanMessage(
                         self.user_prompt_template.populate(
-                            question=query, context=doc.get_content()
+                            question=query, context=chunked_doc_content
                         )
-                    )
-                )
+                    ),
+                ]
                 results.append(self.llm(messages).text)
 
         # use Boolean parser to extract relevancy output from LLM
