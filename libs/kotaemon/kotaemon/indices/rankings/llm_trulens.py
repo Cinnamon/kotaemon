@@ -115,14 +115,16 @@ class LLMTrulensScoring(LLMReranking):
         documents: list[Document],
         query: str,
     ) -> list[Document]:
-        """Filter down documents based on their relevance to the query."""
+        """Rank documents by relevance, keeping retrieval order on ties."""
         filtered_docs = []
 
-        documents = sorted(documents, key=lambda doc: doc.get_content())
+        scoring_order = sorted(
+            enumerate(documents), key=lambda item: item[1].get_content()
+        )
         if self.concurrent:
             with ThreadPoolExecutor() as executor:
                 futures = []
-                for doc in documents:
+                for _, doc in scoring_order:
                     chunked_doc_content = self.trim_func(
                         [
                             Document(content=doc.get_content())
@@ -150,7 +152,7 @@ class LLMTrulensScoring(LLMReranking):
                 results = [future.result() for future in futures]
         else:
             results = []
-            for doc in documents:
+            for _, doc in scoring_order:
                 messages = []
                 messages.append(SystemMessage(self.system_prompt_template.populate()))
                 messages.append(
@@ -162,15 +164,14 @@ class LLMTrulensScoring(LLMReranking):
                 )
                 results.append(self.llm(messages).text)
 
-        # use Boolean parser to extract relevancy output from LLM
-        results = [
-            (r_idx, float(re_0_10_rating(result)) / self.normalize)
-            for r_idx, result in enumerate(results)
+        scores = [
+            (original_index, float(re_0_10_rating(result)) / self.normalize)
+            for (original_index, _), result in zip(scoring_order, results, strict=True)
         ]
-        results.sort(key=lambda x: x[1], reverse=True)
+        scores.sort(key=lambda item: (-item[1], item[0]))
 
-        for r_idx, score in results:
-            doc = documents[r_idx]
+        for original_index, score in scores:
+            doc = documents[original_index]
             doc.metadata["llm_trulens_score"] = score
             filtered_docs.append(doc)
 
