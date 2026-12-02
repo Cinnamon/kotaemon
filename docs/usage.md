@@ -155,3 +155,5 @@ Now navigate back to the `Chat` tab. The chat tab is divided into 3 regions:
 
 Generally, the score quality is `LLM relevant score` > `Reranking score` > `Vectorscore`.
 By default, overall relevance score is taken directly from LLM relevant score. Evidences are sorted based on their overall relevance score and whether they have citation or not.
+
+To give a ReAct or ReWOO agent web search and page reading, see [Search and read a reference with WebRouter](integrations/webrouter.md).
