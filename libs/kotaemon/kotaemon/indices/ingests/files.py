@@ -107,8 +107,18 @@ class DocumentIngestor(BaseComponent):
             file_extractors[".pdf"] = OCRReader()
         elif self.pdf_mode == "multimodal":
             file_extractors[".pdf"] = AdobeReader()
-        else:
+        elif self.pdf_mode == "mathpix":
             file_extractors[".pdf"] = MathpixPDFReader()
+        else:
+            raise ValueError(
+                f"Unsupported pdf_mode: {self.pdf_mode!r}. "
+                "Expected one of: 'normal', 'ocr', 'multimodal', 'mathpix' ."
+            )
+
+        # Apply custom extractors after default configuration.
+        # User-provided extractors take precedence over defaults.
+        for ext, cls in self.override_file_extractors.items():
+            file_extractors[ext] = cls()
 
         main_reader = DirectoryReader(
             input_files=input_files,
