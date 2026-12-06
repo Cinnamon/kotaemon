@@ -95,13 +95,25 @@ KH_DOCSTORE = {
     "__type__": "kotaemon.storages.LanceDBDocumentStore",
     "path": str(KH_USER_DATA_DIR / "docstore"),
 }
-KH_VECTORSTORE = {
-    # "__type__": "kotaemon.storages.LanceDBVectorStore",
-    "__type__": "kotaemon.storages.ChromaVectorStore",
-    # "__type__": "kotaemon.storages.MilvusVectorStore",
-    # "__type__": "kotaemon.storages.QdrantVectorStore",
-    "path": str(KH_USER_DATA_DIR / "vectorstore"),
-}
+# Vector store configuration
+VECTOR_DB = config("VECTOR_DB", default="chroma")
+QDRANT_URI = config("QDRANT_URI", default="")
+QDRANT_API_KEY = config("QDRANT_API_KEY", default="")
+
+if VECTOR_DB == "qdrant" and QDRANT_URI:
+    KH_VECTORSTORE = {
+        "__type__": "kotaemon.storages.QdrantVectorStore",
+        "url": QDRANT_URI,
+        "api_key": QDRANT_API_KEY,
+    }
+else:
+    KH_VECTORSTORE = {
+        # "__type__": "kotaemon.storages.LanceDBVectorStore",
+        "__type__": "kotaemon.storages.ChromaVectorStore",
+        # "__type__": "kotaemon.storages.MilvusVectorStore",
+        # "__type__": "kotaemon.storages.QdrantVectorStore",
+        "path": str(KH_USER_DATA_DIR / "vectorstore"),
+    }
 KH_LLMS = {}
 KH_EMBEDDINGS = {}
 KH_RERANKINGS = {}
@@ -215,7 +227,7 @@ if config("LOCAL_MODEL", default=""):
         "spec": {
             "__type__": "kotaemon.embeddings.OpenAIEmbeddings",
             "base_url": KH_OLLAMA_URL,
-            "model": config("LOCAL_MODEL_EMBEDDINGS", default="nomic-embed-text"),
+            "model": config("LOCAL_MODEL_EMBEDDINGS", default="bge-m3"),
             "api_key": "ollama",
         },
         "default": False,
@@ -226,6 +238,24 @@ if config("LOCAL_MODEL", default=""):
             "model_name": "BAAI/bge-base-en-v1.5",
         },
         "default": False,
+    }
+
+# LiteLLM router configuration
+LLM_ROUTER_URL = config("LLM_ROUTER_URL", default="")
+LLM_ROUTER_KEY = config("LLM_ROUTER_KEY", default="")
+LLM_MODEL = config("LLM_MODEL", default="qwen4-35b-a3b")
+
+if LLM_ROUTER_URL and LLM_ROUTER_KEY:
+    KH_LLMS["litellm-router"] = {
+        "spec": {
+            "__type__": "kotaemon.llms.ChatOpenAI",
+            "base_url": LLM_ROUTER_URL,
+            "api_key": LLM_ROUTER_KEY,
+            "model": LLM_MODEL,
+            "temperature": 0,
+            "timeout": 300,
+        },
+        "default": True,
     }
 
 # additional LLM configurations

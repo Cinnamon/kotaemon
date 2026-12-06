@@ -250,9 +250,8 @@ class SettingsPage(BasePage):
         self.current_name = gr.Markdown("Current user: ___")
 
         if KH_SSO_ENABLED:
-            import gradiologin as grlogin
-
-            self.sso_signout = grlogin.LogoutButton("Logout")
+            # Authelia forward-auth: simple logout button (user clears Authelia session)
+            self.sso_signout = gr.Button("Logout")
         else:
             self.signout = gr.Button("Logout")
 

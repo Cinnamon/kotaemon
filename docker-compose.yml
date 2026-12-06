@@ -1,0 +1,36 @@
+name: kotaemon
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "20m"
+    max-file: "3"
+
+services:
+  kotaemon:
+    logging: *default-logging
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: full
+      ssh: []
+    container_name: kotaemon
+    hostname: kotaemon
+    restart: unless-stopped
+    env_file: .env
+    volumes:
+      - ./ktem_app_data:/app/ktem_app_data
+    networks:
+      - ai-net
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://127.0.0.1:7860/ >/dev/null || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 120s
+    labels:
+      - "traefik.enable=false"
+
+networks:
+  ai-net:
+    external: true

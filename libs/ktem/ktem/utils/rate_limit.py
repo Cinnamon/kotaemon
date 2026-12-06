@@ -17,14 +17,27 @@ def check_rate_limit(limit_type: str, request: gr.Request):
         raise ValueError("This feature is not available")
 
     user_id = None
+    # Authelia forward-auth headers (Remote-Email)
     try:
-        import gradiologin as grlogin
-
-        user = grlogin.get_user(request)
-        if user:
-            user_id = user.get("email")
-    except (ImportError, AssertionError):
+        headers = request.headers
+        if isinstance(headers, dict):
+            email = headers.get("remote-email", "")
+        else:
+            email = headers.get("remote-email", "") or headers.get("Remote-Email", "")
+        if email:
+            user_id = email
+    except Exception:
         pass
+    # Fall back to gradiologin (OIDC providers)
+    if not user_id:
+        try:
+            import gradiologin as grlogin
+
+            user = grlogin.get_user(request)
+            if user:
+                user_id = user.get("email")
+        except (ImportError, AssertionError):
+            pass
 
     if not user_id:
         raise ValueError("Please sign-in to use this feature")
