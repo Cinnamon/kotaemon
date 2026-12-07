@@ -1,6 +1,10 @@
+import csv
+from io import StringIO
 from pathlib import Path
 from unittest.mock import patch
 
+import pytest
+from docx import Document as WordDocument
 from llama_index.core.node_parser import SimpleNodeParser
 
 from kotaemon.base import Document
@@ -21,6 +25,30 @@ def test_docx_reader():
     documents = reader.load_data(Path(__file__).parent / "resources" / "dummy.docx")
 
     assert len(documents)
+
+
+@pytest.mark.parametrize(
+    "headers",
+    [("Total", "Total"), ("", ""), ("Input", "Output")],
+    ids=["duplicate", "blank", "unique"],
+)
+def test_docx_reader_preserves_table_columns(tmp_path, headers):
+    word_document = WordDocument()
+    table = word_document.add_table(rows=2, cols=2)
+    values = ["Opened, reviewed", "Closed"]
+    for row, fields in zip(table.rows, [headers, values]):
+        for cell, text in zip(row.cells, fields):
+            cell.text = text
+    path = tmp_path / "table.docx"
+    word_document.save(path)
+
+    documents = DocxReader().load_data(path, extra_info={"file_name": path.name})
+
+    [table_doc] = [doc for doc in documents if doc.metadata.get("type") == "table"]
+    expected = [list(headers), values]
+    assert list(csv.reader(StringIO(table_doc.text))) == expected
+    assert list(csv.reader(StringIO(table_doc.metadata["table_origin"]))) == expected
+    assert table_doc.metadata["file_name"] == path.name
 
 
 def test_html_reader():

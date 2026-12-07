@@ -68,7 +68,9 @@ class DocxReader(BaseReader):
             # return list of columns: list of string
             arrays = self._load_single_table(t)
 
-            tables.append(pd.DataFrame({a[0]: a[1:] for a in arrays}))
+            headers = [column[0] for column in arrays]
+            rows = zip(*(column[1:] for column in arrays))
+            tables.append(pd.DataFrame(rows, columns=headers))
 
         extra_info = extra_info or {}
 
