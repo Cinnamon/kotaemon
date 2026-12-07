@@ -6,6 +6,7 @@ from typing import Optional
 from decouple import config
 
 from kotaemon.base import Document, Param
+from kotaemon.embeddings.voyageai import register_wrapper
 
 from .base import BaseReranking
 
@@ -67,6 +68,7 @@ class VoyageAIReranking(BaseReranking):
 
         self._client = _import_voyageai().Client(api_key=self.api_key)
         self._aclient = _import_voyageai().AsyncClient(api_key=self.api_key)
+        register_wrapper(self._client, self._aclient)
 
     def run(self, documents: list[Document], query: str) -> list[Document]:
         """Use Voyage AI Reranker model to re-order documents

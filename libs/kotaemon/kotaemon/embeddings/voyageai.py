@@ -86,6 +86,17 @@ def _import_voyageai():
     return vo
 
 
+def register_wrapper(*clients) -> None:
+    """Identify kotaemon in the `X-Voyage-Wrapper` header of the clients' requests.
+
+    Needs voyageai>=0.6.1; the Python 3.13 fallback pin (see pyproject.toml) may
+    resolve an older SDK without it, which then sends no wrapper header.
+    """
+    for client in clients:
+        if hasattr(client, "append_client_metadata"):
+            client.append_client_metadata("kotaemon", version("kotaemon"))
+
+
 def _sdk_version() -> tuple[int, int]:
     major, minor = version("voyageai").split(".")[:2]
     return int(major), int(minor)
@@ -186,6 +197,7 @@ class VoyageAIEmbeddings(BaseEmbeddings):
         self._spec = VOYAGE_EMBEDDING_MODELS[self.model]
         self._client = _import_voyageai().Client(api_key=self.api_key)
         self._aclient = _import_voyageai().AsyncClient(api_key=self.api_key)
+        register_wrapper(self._client, self._aclient)
         if self._spec.contextualized:
             if _sdk_version() < (0, 4):
                 raise RuntimeError(

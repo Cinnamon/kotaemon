@@ -1,4 +1,5 @@
 import asyncio
+import json
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
@@ -184,3 +185,58 @@ def test_rerank_top_k_sent_only_when_given(rerank):
 
     VoyageAIReranking(api_key="test", model_name="rerank-3").run(docs, "q")
     assert "top_k" not in rerank.call_args.kwargs
+
+
+def _fake_http_response(payload):
+    import requests
+
+    response = requests.Response()
+    response.status_code = 200
+    response._content = json.dumps(payload).encode()
+    response.headers["Content-Type"] = "application/json"
+    return response
+
+
+@skip_when_voyageai_not_installed
+def test_requests_carry_wrapper_and_model_headers():
+    """X-Voyage-Wrapper names kotaemon, X-Voyage-Model mirrors the body's model."""
+    import voyageai
+
+    if not hasattr(voyageai.Client, "append_client_metadata"):
+        pytest.skip("voyageai<0.6.1 does not send the wrapper headers")
+
+    from importlib.metadata import version
+
+    sent = []
+
+    def fake_request(self, method, url, **kwargs):
+        sent.append((url, kwargs["headers"], kwargs.get("data")))
+        if url.endswith("/rerank"):
+            payload = {
+                "data": [{"index": 0, "relevance_score": 0.5}],
+                "model": "rerank-3",
+                "usage": {"total_tokens": 1},
+            }
+        else:
+            payload = {
+                "data": [{"embedding": [0.1], "index": 0}],
+                "model": "voyage-4",
+                "usage": {"total_tokens": 1},
+            }
+        return _fake_http_response(payload)
+
+    from kotaemon.base import Document
+
+    with patch("requests.Session.request", fake_request):
+        VoyageAIEmbeddings(api_key="test", model="voyage-4")("hi")
+        VoyageAIReranking(api_key="test", model_name="rerank-3").run(
+            [Document(content="a")], "q"
+        )
+
+    assert len(sent) == 2
+    wrapper = f"kotaemon/{version('kotaemon')}"
+    for (url, headers, body), model in zip(sent, ["voyage-4", "rerank-3"]):
+        assert headers["X-Voyage-Wrapper"] == wrapper
+        assert headers["X-Voyage-Model"] == model
+        assert json.loads(body or "{}")["model"] == model
+        assert headers["User-Agent"].startswith("voyageai-python/")
