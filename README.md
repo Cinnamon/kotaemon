@@ -21,6 +21,7 @@ developers in mind.
 
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/release/python-31013/)
 [![Code style: black](https://img.shields.io/badge/code%20style-black-000000.svg)](https://github.com/psf/black)
+[![BYOAIK key handling](https://api.byoaik.com/tools/kotaemon/badge.svg)](https://www.byoaik.com/tools/kotaemon)
 <a href="https://github.com/Cinnamon/kotaemon/pkgs/container/kotaemon" target="_blank">
 <img src="https://img.shields.io/badge/docker_pull-kotaemon:latest-brightgreen" alt="docker pull ghcr.io/cinnamon/kotaemon:latest"></a>
 ![download](https://img.shields.io/github/downloads/Cinnamon/kotaemon/total.svg?label=downloads&color=blue)
