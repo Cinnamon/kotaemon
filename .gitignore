@@ -477,3 +477,6 @@ doc_env/
 # application data
 ktem_app_data/
 gradio_tmp/
+
+# local opencode project config (may reference secrets)
+opencode.json

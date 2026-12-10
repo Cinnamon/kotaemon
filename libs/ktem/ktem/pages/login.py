@@ -126,23 +126,17 @@ class LoginPage(BasePage):
                 return user_id, "", ""
         else:
             if not usn or not pwd:
-                print(f"DEBUG: Empty usn/pwd - usn={usn!r}, pwd={pwd!r}")
                 return None, usn, pwd
 
             hashed_password = hashlib.sha256(pwd.encode()).hexdigest()
-            print(f"DEBUG: Login attempt - usn={usn!r}, hashed={hashed_password[:16]}...")
             with Session(engine) as session:
                 stmt = select(User).where(
                     User.username_lower == usn.lower().strip(),
                     User.password == hashed_password,
                 )
                 result = session.exec(stmt).all()
-                print(f"DEBUG: Query result count={len(result)}")
                 if result:
-                    print(f"DEBUG: Login SUCCESS - user_id={result[0].id}")
-                    # Return a simple test value
-                    return "test_user_id", "", ""
+                    return result[0].id, "", ""
 
                 gr.Warning("Invalid username or password")
-                print(f"DEBUG: Login FAILED - invalid credentials")
                 return None, usn, pwd
