@@ -1,6 +1,7 @@
 import os
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 from shutil import rmtree
 from typing import Generator
@@ -116,7 +117,7 @@ class GraphRAGIndexingPipeline(IndexDocumentPipeline):
 
         # Construct the command
         command = [
-            "python",
+            sys.executable,
             "-m",
             "graphrag.index",
             "--root",
