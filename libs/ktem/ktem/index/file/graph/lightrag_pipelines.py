@@ -336,7 +336,7 @@ class LightRAGIndexingPipeline(GraphRAGIndexingPipeline):
             default_embedding,
         ) = get_default_models_wrapper()
         print(
-            f"Indexing GraphRAG with LLM {default_llm} "
+            f"Indexing LightRAG with LLM {default_llm} "
             f"and Embedding {default_embedding}..."
         )
 
@@ -348,7 +348,7 @@ class LightRAGIndexingPipeline(GraphRAGIndexingPipeline):
 
         yield Document(
             channel="debug",
-            text="[GraphRAG] Creating/Updating index... This can take a long time.",
+            text="[LightRAG] Creating/Updating index... This can take a long time.",
         )
 
         # Check if graph already exists
@@ -373,7 +373,7 @@ class LightRAGIndexingPipeline(GraphRAGIndexingPipeline):
         yield Document(
             channel="debug",
             text=(
-                f"[GraphRAG] {'Updating' if is_incremental else 'Creating'} index: "
+                f"[LightRAG] {'Updating' if is_incremental else 'Creating'} index: "
                 f"{process_doc_count} / {total_docs} documents."
             ),
         )
@@ -388,14 +388,14 @@ class LightRAGIndexingPipeline(GraphRAGIndexingPipeline):
             yield Document(
                 channel="debug",
                 text=(
-                    f"[GraphRAG] {'Updated' if is_incremental else 'Indexed'} "
+                    f"[LightRAG] {'Updated' if is_incremental else 'Indexed'} "
                     f"{process_doc_count} / {total_docs} documents."
                 ),
             )
 
         yield Document(
             channel="debug",
-            text=f"[GraphRAG] {'Update' if is_incremental else 'Indexing'} finished.",
+            text=f"[LightRAG] {'Update' if is_incremental else 'Indexing'} finished.",
         )
 
     def stream(
