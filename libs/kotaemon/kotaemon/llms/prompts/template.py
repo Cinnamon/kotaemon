@@ -112,10 +112,12 @@ class PromptTemplate:
                 continue
 
             if field_name not in kwargs:
+                value = "{" + field_name
                 if conversion:
-                    value = f"{{{field_name}}}!{conversion}:{format_spec}"
-                else:
-                    value = f"{{{field_name}:{format_spec}}}"
+                    value += f"!{conversion}"
+                if format_spec:
+                    value += f":{format_spec}"
+                value += "}"
             else:
                 value = kwargs[field_name]
                 if conversion is not None:
