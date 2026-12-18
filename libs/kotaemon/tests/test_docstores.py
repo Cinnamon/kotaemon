@@ -346,6 +346,12 @@ def test_elastic_document_store(elastic_api):
     doc_by_ids = store.get(first_doc.doc_id)
     assert doc_by_ids[0].doc_id == first_doc.doc_id, "Document store get() failed"
 
+    # Elasticsearch can return terms hits in a different order from vector search.
+    ranked_ids = [docs[2].doc_id, docs[0].doc_id, docs[1].doc_id]
+    with patch.object(store, "query_raw", return_value=docs):
+        assert [doc.doc_id for doc in store.get(ranked_ids)] == ranked_ids
+        assert store.get([first_doc.doc_id, "missing"]) == [first_doc]
+
     docs = store.query("text")
     assert len(docs) == 3, "Document store query() failed"
 

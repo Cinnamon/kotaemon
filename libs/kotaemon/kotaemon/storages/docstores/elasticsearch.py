@@ -141,11 +141,12 @@ class ElasticsearchDocumentStore(BaseDocumentStore):
         return self.query_raw(query_dict)
 
     def get(self, ids: Union[List[str], str]) -> List[Document]:
-        """Get document by id"""
+        """Get documents in the requested ID order, skipping missing IDs."""
         if not isinstance(ids, list):
             ids = [ids]
         query_dict = {"query": {"terms": {"_id": ids}}, "size": 10000}
-        return self.query_raw(query_dict)
+        by_id = {doc.doc_id: doc for doc in self.query_raw(query_dict)}
+        return [by_id[doc_id] for doc_id in ids if doc_id in by_id]
 
     def count(self) -> int:
         """Count number of documents"""
