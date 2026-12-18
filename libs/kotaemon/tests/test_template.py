@@ -111,3 +111,15 @@ def test_prompt_template_partial_populate():
     populated = template.partial_populate(**kwargs)
     expected = "a = 1.00, b = two, c = {c:.1%}, d = 4., ascii of á = '\\xe1'"
     assert populated == expected
+
+    # Unfilled placeholders without a format spec, with only a conversion,
+    # and with both must come back exactly as written so a later populate
+    # call can still fill them.
+    template = PromptTemplate(
+        "Hello {name}, day is {day}, repr {day!r}, score {score:.1f}, "
+        "both {score!r:>10}"
+    )
+    assert template.partial_populate(name="Ann") == (
+        "Hello Ann, day is {day}, repr {day!r}, score {score:.1f}, "
+        "both {score!r:>10}"
+    )
