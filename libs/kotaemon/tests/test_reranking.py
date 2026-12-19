@@ -4,8 +4,8 @@ import pytest
 from openai.types.chat.chat_completion import ChatCompletion
 
 from kotaemon.base import Document
-from kotaemon.indices.rankings import LLMReranking
-from kotaemon.llms import AzureChatOpenAI
+from kotaemon.indices.rankings import LLMReranking, LLMTrulensScoring
+from kotaemon.llms import AzureChatOpenAI, BaseLLM
 
 _openai_chat_completion_responses = [
     ChatCompletion.parse_obj(
@@ -61,3 +61,34 @@ def test_reranking(openai_completion, llm):
     rerank_docs = reranker(documents, query=query)
 
     assert len(rerank_docs) == 2
+
+
+class _StubScoringLLM(BaseLLM):
+    scores: dict[str, int]
+
+    def invoke(self, messages, *args, **kwargs):
+        prompt = messages[-1].content
+        for text, score in self.scores.items():
+            if text in prompt:
+                return Document(text=str(score))
+        raise AssertionError(f"Unexpected prompt: {prompt}")
+
+
+def test_trulens_scoring_applies_top_k():
+    scores = {
+        "doc-low": 1,
+        "doc-highest": 10,
+        "doc-middle": 5,
+        "doc-second": 8,
+    }
+    documents = [Document(text=text) for text in scores]
+
+    reranker = LLMTrulensScoring(
+        llm=_StubScoringLLM(scores=scores),
+        top_k=2,
+        concurrent=False,
+    )
+    rerank_docs = reranker(documents, query="test query")
+
+    assert [doc.text for doc in rerank_docs] == ["doc-highest", "doc-second"]
+    assert [doc.metadata["llm_trulens_score"] for doc in rerank_docs] == [1.0, 0.8]

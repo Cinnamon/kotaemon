@@ -174,6 +174,8 @@ class LLMTrulensScoring(LLMReranking):
             doc.metadata["llm_trulens_score"] = score
             filtered_docs.append(doc)
 
+        filtered_docs = filtered_docs[: self.top_k]
+
         print(
             "LLM rerank scores",
             [doc.metadata["llm_trulens_score"] for doc in filtered_docs],
