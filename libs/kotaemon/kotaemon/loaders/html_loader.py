@@ -123,34 +123,43 @@ class MhtmlReader(BaseReader):
         metadata: dict = extra_info
         page = []
         file_name = Path(file_path)
-        with open(file_path, "r", encoding=self.open_encoding) as f:
-            message = email.message_from_string(f.read())
-            parts = message.get_payload()
+        if self.open_encoding is None:
+            message = email.message_from_bytes(file_name.read_bytes())
+        else:
+            message = email.message_from_string(
+                file_name.read_text(encoding=self.open_encoding)
+            )
+        parts = message.get_payload()
 
-            if not isinstance(parts, list):
-                parts = [message]
+        if not isinstance(parts, list):
+            parts = [message]
 
-            for part in parts:
-                if part.get_content_type() == "text/html":
-                    html = part.get_payload(decode=True).decode()
+        for part in parts:
+            if part.get_content_type() == "text/html":
+                html_bytes = part.get_payload(decode=True)
+                charset = part.get_content_charset() or "utf-8"
+                try:
+                    html = html_bytes.decode(charset)
+                except LookupError:
+                    html = html_bytes.decode("utf-8")
 
-                    soup = BeautifulSoup(html, **self.bs_kwargs)
-                    text = soup.get_text(self.get_text_separator)
+                soup = BeautifulSoup(html, **self.bs_kwargs)
+                text = soup.get_text(self.get_text_separator)
 
-                    if soup.title:
-                        title = str(soup.title.string)
-                    else:
-                        title = ""
+                if soup.title:
+                    title = str(soup.title.string)
+                else:
+                    title = ""
 
-                    metadata = {
-                        "source": str(file_path),
-                        "title": title,
-                        **extra_info,
-                    }
-                    lines = [line for line in text.split("\n") if line.strip()]
-                    text = "\n\n".join(lines)
-                    if text:
-                        page.append(text)
+                metadata = {
+                    "source": str(file_path),
+                    "title": title,
+                    **extra_info,
+                }
+                lines = [line for line in text.split("\n") if line.strip()]
+                text = "\n\n".join(lines)
+                if text:
+                    page.append(text)
         # save the page into markdown format
         print(self.cache_dir)
         if self.cache_dir is not None:

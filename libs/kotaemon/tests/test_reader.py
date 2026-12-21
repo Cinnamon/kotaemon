@@ -1,6 +1,8 @@
+from email.message import EmailMessage
 from pathlib import Path
 from unittest.mock import patch
 
+import pytest
 from llama_index.core.node_parser import SimpleNodeParser
 
 from kotaemon.base import Document
@@ -77,6 +79,42 @@ def test_mhtml_reader():
 
     assert len(docs) == 1
     assert docs[0].text.startswith("This is a test")
+
+
+@pytest.mark.parametrize("transfer_encoding", ["quoted-printable", "8bit"])
+def test_mhtml_reader_uses_declared_charset(tmp_path, transfer_encoding):
+    archive = EmailMessage()
+    archive.add_related(
+        "<html><head><title>Café archive</title></head>"
+        "<body>Crème brûlée</body></html>",
+        subtype="html",
+        charset="iso-8859-1",
+        cte=transfer_encoding,
+    )
+    input_path = tmp_path / "latin-1.mhtml"
+    input_path.write_bytes(archive.as_bytes())
+
+    docs = MhtmlReader().load_data(input_path)
+
+    assert len(docs) == 1
+    assert "Crème brûlée" in docs[0].text
+    assert docs[0].metadata["title"] == "Café archive"
+
+
+@pytest.mark.parametrize("charset", [None, "x-unknown-charset"])
+def test_mhtml_reader_falls_back_to_utf8(tmp_path, charset):
+    archive = EmailMessage()
+    archive.set_content("<p>Café</p>", subtype="html", cte="quoted-printable")
+    if charset is None:
+        archive.del_param("charset")
+    else:
+        archive.set_param("charset", charset, replace=True)
+    input_path = tmp_path / "utf8.mhtml"
+    input_path.write_bytes(archive.as_bytes())
+
+    docs = MhtmlReader().load_data(input_path)
+
+    assert docs[0].text == "Café"
 
 
 @patch("azure.ai.documentintelligence.DocumentIntelligenceClient")
