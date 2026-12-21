@@ -405,7 +405,6 @@ class EmbeddingManagement(BasePage):
         try:
             embedding_models_manager.delete(selected_emb_name)
         except Exception as e:
-            gr.Error(f'Failed to delete Embedding model "{selected_emb_name}": {e}')
-            return selected_emb_name
+            raise gr.Error(f'Failed to delete Embedding model "{selected_emb_name}": {e}')
 
         return ""
