@@ -346,8 +346,7 @@ class MCPManagement(BasePage):
             mcp_manager.delete(selected_name)
             gr.Info(f"MCP server '{selected_name}' deleted successfully")
         except Exception as e:
-            gr.Error(f"Failed to delete MCP server '{selected_name}': {e}")
-            return selected_name
+            raise gr.Error(f"Failed to delete MCP server '{selected_name}': {e}")
         return ""
 
     def save_server(self, selected_name, config_str):

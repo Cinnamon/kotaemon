@@ -402,7 +402,6 @@ class LLMManagement(BasePage):
         try:
             llms.delete(selected_llm_name)
         except Exception as e:
-            gr.Error(f"Failed to delete LLM {selected_llm_name}: {e}")
-            return selected_llm_name
+            raise gr.Error(f"Failed to delete LLM {selected_llm_name}: {e}")
 
         return ""

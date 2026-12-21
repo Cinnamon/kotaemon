@@ -406,7 +406,6 @@ class RerankingManagement(BasePage):
         try:
             reranking_models_manager.delete(selected_rerank_name)
         except Exception as e:
-            gr.Error(f'Failed to delete Reranking model "{selected_rerank_name}": {e}')
-            return selected_rerank_name
+            raise gr.Error(f'Failed to delete Reranking model "{selected_rerank_name}": {e}')
 
         return ""
