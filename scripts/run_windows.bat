@@ -197,39 +197,46 @@ IF "%CONDA_PREFIX%" == "%env_dir%" (
 GOTO :eof
 
 :install_dependencies
-pip list | findstr /C:"kotaemon" >NUL 2>&1
-IF %ERRORLEVEL% == 0  (
+:: Check that the kotaemon core package can actually be imported. Matching
+:: "kotaemon" in `pip list` output also matches e.g. kotaemon-app, so an
+:: environment without the core package was reported as already installed
+:: and re-running the installer never repaired it.
+python -c "import kotaemon" >NUL 2>&1
+IF NOT ERRORLEVEL 1 (
     ECHO Dependencies are already installed
-) ELSE (
-    IF EXIST "pyproject.toml" (
-        ECHO Found pyproject.toml. Installing from source...
-
-        ECHO Installing libs\kotaemon
-        python -m pip install -e "%CD%\libs\kotaemon"
-
-        ECHO Installing libs\ktem
-        python -m pip install -e "%CD%\libs\ktem"
-
-        python -m pip install --no-deps -e .
-    ) ELSE (
-        ECHO Installing Kotaemon %app_version%
-        @REM Work around for versioning control
-        python -m pip install git+https://github.com/Cinnamon/kotaemon.git@"%app_version%"#subdirectory=libs/kotaemon
-        python -m pip install git+https://github.com/Cinnamon/kotaemon.git@"%app_version%"#subdirectory=libs/ktem
-        python -m pip install --no-deps git+https://github.com/Cinnamon/kotaemon.git@"%app_version%"
-    )
-
-    ( CALL pip list | findstr /C:"kotaemon" >NUL 2>&1 ) || (
-        ECHO. && ECHO Installation failed. You may need to run the installer again.
-        CALL :deactivate_environment
-        GOTO :exit_func_with_error
-    )
-
-    CALL :print_highlight "Install successfully. Clear cache..."
-    "%conda_root%\condabin\conda.bat" clean --all -y
-    python -m pip cache purge
+    GOTO :eof
 )
+
+IF EXIST "pyproject.toml" (
+    ECHO Found pyproject.toml. Installing from source...
+
+    ECHO Installing libs\kotaemon
+    python -m pip install -e "%CD%\libs\kotaemon" || GOTO :install_dependencies_failed
+
+    ECHO Installing libs\ktem
+    python -m pip install -e "%CD%\libs\ktem" || GOTO :install_dependencies_failed
+
+    python -m pip install --no-deps -e . || GOTO :install_dependencies_failed
+) ELSE (
+    ECHO Installing Kotaemon %app_version%
+    @REM Work around for versioning control
+    python -m pip install git+https://github.com/Cinnamon/kotaemon.git@"%app_version%"#subdirectory=libs/kotaemon || GOTO :install_dependencies_failed
+    python -m pip install git+https://github.com/Cinnamon/kotaemon.git@"%app_version%"#subdirectory=libs/ktem || GOTO :install_dependencies_failed
+    python -m pip install --no-deps git+https://github.com/Cinnamon/kotaemon.git@"%app_version%" || GOTO :install_dependencies_failed
+)
+
+:: Only report success once the core package can be imported
+python -c "import kotaemon" >NUL 2>&1 || GOTO :install_dependencies_failed
+
+CALL :print_highlight "Install successfully. Clear cache..."
+"%conda_root%\condabin\conda.bat" clean --all -y
+python -m pip cache purge
 GOTO :eof
+
+:install_dependencies_failed
+ECHO. && ECHO Installation failed. You may need to run the installer again.
+CALL :deactivate_environment
+GOTO :exit_func_with_error
 
 :download_and_extract_pdf_js
 :: Download and extract a ZIP file from a URL to a destination directory
